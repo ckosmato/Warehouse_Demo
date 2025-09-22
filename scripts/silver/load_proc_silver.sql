@@ -6,16 +6,16 @@ BEGIN
 	TRUNCATE TABLE silver.customers CASCADE;
 
 	INSERT INTO silver.customers (
-	id,
-	full_name,
+	customer_id,
+	name,
 	region,
 	age,
 	plan_type,
 	signup_date
 	)
 	SELECT
-	customer_id AS id,
-	TRIM(name) AS full_name,
+	customer_id,
+	TRIM(name) AS name,
 	INITCAP(TRIM(region)) AS region,
 	CAST(age AS INTEGER) AS age,
 	INITCAP(TRIM(plan_type)) AS plan_type,
@@ -33,9 +33,9 @@ BEGIN
 	INSERT INTO silver.usage (
 	customer_id,
 	usage_month,
-	call_time,
+	call_minutes,
 	data_usage_gb,
-	sms_number
+	num_sms
 	)
 	SELECT
 	customer_id,
@@ -64,7 +64,7 @@ BEGIN
 	customer_id,
 	ticket_date,
 	issue_type,
-	resolution_time_hours
+	resolution_time_hrs
 	)
 	SELECT
 	customer_id,
