@@ -10,21 +10,15 @@ BEGIN
 	full_name,
 	region,
 	age,
-	plan_type_flag,
+	plan_type,
 	signup_date
 	)
 	SELECT
 	customer_id AS id,
-	TRIM(name) AS fullname,
-	CONCAT(
-		TRIM(UPPER(SUBSTRING(region, 1, 1))),
-		TRIM(LOWER(SUBSTRING(region, 2, LENGTH(region))))
-	) AS region,
+	TRIM(name) AS full_name,
+	INITCAP(TRIM(region)) AS region,
 	CAST(age AS INTEGER) AS age,
-	CASE WHEN UPPER(TRIM(plan_type)) = 'PREPAID' THEN 0
-		WHEN UPPER(TRIM(plan_type)) = 'POSTPAID' THEN 1
-		ELSE NULL
-	END AS plan_type_flag,
+	INITCAP(TRIM(plan_type)) AS plan_type,
 	signup_date
 	FROM (
 		SELECT
@@ -56,34 +50,26 @@ BEGIN
 	customer_id,
 	invoice_date,
 	amount,
-	payment_status_flag
+	payment_status
 	)
 	SELECT
 	customer_id,
 	invoice_date,
 	amount,
-	CASE WHEN UPPER(TRIM(payment_status)) = 'UNPAID' THEN 0
-		WHEN UPPER(TRIM(payment_status)) = 'PAID' THEN 1
-		ELSE NULL
-	END AS payment_status_flag
+	INITCAP(TRIM(payment_status)) AS region
 	FROM bronze.billing;
 
 
 	INSERT INTO silver.support_tickets (
 	customer_id,
 	ticket_date,
-	issue_type_flag,
+	issue_type,
 	resolution_time_hours
 	)
 	SELECT
 	customer_id,
 	ticket_date,
-	CASE WHEN UPPER(TRIM(issue_type)) = 'OTHER' THEN 0
-		WHEN UPPER(TRIM(issue_type)) = 'APP' THEN 1
-		WHEN UPPER(TRIM(issue_type)) = 'BILLING' THEN 2
-		WHEN UPPER(TRIM(issue_type)) = 'NETWORK' THEN 3
-		ELSE NULL
-	END AS issue_type_flag,
+	INITCAP(TRIM(issue_type)) AS issue_type,
 	resolution_time_hrs
 	FROM (
 		SELECT
@@ -91,6 +77,6 @@ BEGIN
 		ROW_NUMBER() OVER (PARTITION BY customer_id, ticket_date, issue_type, resolution_time_hrs ORDER BY ticket_date DESC) AS flag_last
 		FROM bronze.support_tickets
 		WHERE customer_id IS NOT NULL
-		)t WHERE flag_last = 1;
+		)t WHERE flag_last = 1 AND resolution_time_hrs IS NOT NULL;
 END;
 $$;
