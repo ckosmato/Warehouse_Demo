@@ -1,47 +1,64 @@
-
-CREATE OR REPLACE VIEW gold.customer_summary AS
+CREATE TABLE gold.dim_customers AS
 SELECT
-    c.customer_id ,
-    c.name AS full_Name,
-    c.region,
-    c.plan_type AS plan_Type,
-    (AVG(u.call_minutes) || 'minutes')::interval AS average_call_time,
-    CONCAT(CAST(ROUND(AVG(COALESCE(u.data_usage_gb,0)), 2)AS TEXT), ' gb') AS average_data_usage,
-    COUNT(b.invoice_date) AS bills_count,
-    SUM(b.amount) AS total_billed,
-    SUM(CASE WHEN LOWER(b.payment_status) = 'unpaid' THEN 1 ELSE 0 END) AS unpaid_bills,
-    COUNT(s.ticket_date) AS support_tickets
-FROM silver.customers c
-LEFT JOIN silver.usage u ON c.customer_id = u.customer_id
-LEFT JOIN silver.billing b ON c.customer_id = b.customer_id
-LEFT JOIN silver.support_tickets s ON c.customer_id = s.customer_id
-GROUP BY c.customer_id, c.name, c.region, c.plan_type
-ORDER BY c.customer_id;
+	ROW_NUMBER() OVER (ORDER BY customer_id) AS customer_key,
+	c.customer_id ,
+	c.name AS full_name,
+	c.age,
+	c.region,
+	c.plan_type,
+	c.signup_date
+FROM silver.customers as c;
 
-
-
-CREATE OR REPLACE VIEW gold.monthly_kpis AS
+CREATE TABLE gold.dim_date AS
 SELECT
-    TO_CHAR(u.usage_month, 'FMMonth YYYY') AS month,
-    COUNT(DISTINCT u.customer_id) AS active_users,
-    CONCAT(CAST(ROUND(AVG(u.data_usage_gb),2)AS TEXT), ' gb') AS average_data_usage,
-    SUM(b.amount) AS total_revenue
+    ROW_NUMBER() OVER (ORDER BY full_date) AS date_key,
+    full_date,
+    TO_CHAR(full_date, 'FMMonth') AS month_name,
+	EXTRACT(MONTH FROM full_date)::INT AS month_number,
+    EXTRACT(YEAR FROM full_date)::INT AS year
+FROM (
+    SELECT signup_date AS full_date FROM silver.customers
+    UNION
+    SELECT usage_month AS full_date FROM silver.usage
+    UNION
+    SELECT invoice_date AS full_date FROM silver.billing
+    UNION
+    SELECT ticket_date AS full_date FROM silver.support_tickets
+) AS all_dates;
+
+CREATE OR REPLACE VIEW gold.fact_billing AS 
+SELECT
+	c.customer_key,
+	d.date_key AS invoice_date_key,
+	b.amount,
+	b.payment_status
+FROM silver.billing b
+JOIN gold.dim_customers c
+ON b.customer_id = c.customer_id
+JOIN gold.dim_date d
+ON b.invoice_date = d.full_date;
+
+CREATE OR REPLACE VIEW gold.fact_usage AS
+SELECT
+	c.customer_key,
+	d.date_key AS usage_date_key,
+	u.call_minutes,
+	ROUND(COALESCE(u.data_usage_gb,0),2) AS  data_usage_gb,
+	u.num_sms
 FROM silver.usage u
-JOIN silver.billing b ON u.customer_id = b.customer_id AND DATE_TRUNC('month', u.usage_month) = DATE_TRUNC('month', b.invoice_date)
-GROUP BY month
-ORDER BY month;
+JOIN gold.dim_customers c
+ON u.customer_id = c.customer_id
+JOIN gold.dim_date d
+ON u.usage_month = d.full_date;
 
-
-CREATE OR REPLACE VIEW gold.churn_risk_indicators AS
+CREATE OR REPLACE VIEW gold.fact_support AS
 SELECT
-    c.customer_id,
-    c.name,
-    c.region,
-    COUNT(s.ticket_date) AS recent_tickets,
-    SUM(CASE WHEN LOWER(b.payment_status) = 'unpaid' THEN 1 ELSE 0 END) AS unpaid_bills
-FROM silver.customers c
-LEFT JOIN silver.support_tickets s ON c.customer_id = s.customer_id
-LEFT JOIN silver.billing b ON c.customer_id = b.customer_id
-WHERE s.ticket_date > CURRENT_DATE - INTERVAL '90 days'
-GROUP BY c.customer_id, c.name, c.region
-HAVING COUNT(s.ticket_date) > 2 OR SUM(CASE WHEN LOWER(b.payment_status) = 'unpaid' THEN 1 ELSE 0 END) > 1;
+	c.customer_key,
+	d.date_key AS ticket_date_key,
+	s.issue_type,
+	s.resolution_time_hrs AS resolution_time_hours
+FROM silver.support_tickets s
+JOIN gold.dim_customers c
+ON s.customer_id = c.customer_id
+JOIN gold.dim_date d
+ON s.ticket_date = d.full_date;
