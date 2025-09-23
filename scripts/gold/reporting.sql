@@ -1,25 +1,49 @@
 CREATE OR REPLACE VIEW gold.customers_summary AS
+	WITH ticket_counts AS (
+	    SELECT
+	        s.customer_key,
+	        COUNT(DISTINCT s.ticket_date_key) AS support_tickets
+	    FROM gold.fact_support s
+	    JOIN gold.dim_date d ON s.ticket_date_key = d.date_key
+	    GROUP BY s.customer_key
+	),
+	bill_counts AS (
+    SELECT
+        b.customer_key,
+		COUNT(DISTINCT b.invoice_date_key) AS bills_count,
+		SUM(b.amount) AS total_billed,
+        SUM(CASE WHEN b.payment_status = 'Unpaid' THEN 1 ELSE 0 END) AS unpaid_bills
+    FROM gold.fact_billing b
+    GROUP BY b.customer_key
+	),
+	customer_usage AS (
+	SELECT
+		customer_key,
+		AVG(data_usage_gb) AS average_data_gb,
+        SUM(call_minutes) AS total_call_minutes,
+        SUM(num_sms) AS total_sms
+	FROM gold.fact_usage
+    GROUP BY customer_key
+)
 SELECT
     c.customer_key,
     c.full_name,
-    c.region,
-    c.plan_type,
-    ROUND(AVG(u.call_minutes),2) AS call_minutes,
-    ROUND(AVG(u.data_usage_gb),2) AS average_data_usage,
-    COUNT(b.invoice_date_key) AS bills_count,
-    SUM(b.amount) AS total_billed,
-    SUM(CASE WHEN LOWER(b.payment_status) = 'unpaid' THEN 1 ELSE 0 END) AS unpaid_bills,
-    COUNT(s.ticket_date_key) AS support_tickets
+	cu.total_call_minutes,
+	ROUND(cu.average_data_gb, 2) AS average_data_gb,
+	cu.total_sms,
+	bc.bills_count,
+	bc.total_billed,
+	bc.unpaid_bills,
+	COALESCE(tc.support_tickets, 0) AS support_tickets
 FROM gold.dim_customers c
-LEFT JOIN gold.fact_usage u ON c.customer_key = u.customer_key
-LEFT JOIN gold.fact_billing b ON c.customer_key = b.customer_key
-LEFT JOIN gold.fact_support s ON c.customer_key = s.customer_key
-GROUP BY c.customer_key, c.full_name, c.region, c.plan_type
+LEFT JOIN customer_usage cu ON c.customer_key = cu.customer_key
+LEFT JOIN bill_counts bc ON c.customer_key = bc.customer_key
+LEFT JOIN ticket_counts tc ON c.customer_key = tc.customer_key
 ORDER BY c.customer_key;
 
 CREATE OR REPLACE VIEW gold.monthly_kpis AS
 	SELECT
-	    d.month_name AS month,
+	    d.month,
 		d.year,
 	    COUNT(DISTINCT u.customer_key) AS active_users,
 	    ROUND(AVG(u.data_usage_gb),2) AS average_data_usage,
@@ -29,8 +53,8 @@ CREATE OR REPLACE VIEW gold.monthly_kpis AS
 	ON u.usage_date_key = d.date_key
 	JOIN gold.fact_billing b
 	ON u.customer_key = b.customer_key
-	GROUP BY year, month , d.month_number
-	ORDER BY year,d.month_number;
+	GROUP BY year, month , d.month
+	ORDER BY year,d.month;
 
 CREATE OR REPLACE VIEW gold.churn_risk_indicators AS
 	WITH ticket_counts AS (

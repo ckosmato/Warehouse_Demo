@@ -13,7 +13,6 @@ CREATE TABLE gold.dim_date AS
 SELECT
     ROW_NUMBER() OVER (ORDER BY full_date) AS date_key,
     full_date,
-    TO_CHAR(full_date, 'FMMonth') AS month_name,
 	EXTRACT(MONTH FROM full_date)::INT AS month_number,
     EXTRACT(YEAR FROM full_date)::INT AS year
 FROM (
