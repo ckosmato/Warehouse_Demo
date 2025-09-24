@@ -54,8 +54,7 @@ ORDER BY c.customer_key;
 
 CREATE OR REPLACE VIEW gold.report_monthly_kpis AS
 	SELECT
-	    d.month,
-		d.year,
+ 		DATE_TRUNC('month', d.full_date)::DATE AS month_year,
 	    COUNT(DISTINCT u.customer_key) AS active_users,
 	    ROUND(AVG(u.data_usage_gb),2) AS average_data_usage,
 	    SUM(b.amount) AS total_revenue
@@ -64,8 +63,8 @@ CREATE OR REPLACE VIEW gold.report_monthly_kpis AS
 	ON u.usage_date_key = d.date_key
 	JOIN gold.fact_billing b
 	ON u.customer_key = b.customer_key
-	GROUP BY year, month , d.month
-	ORDER BY year,d.month;
+	GROUP BY month_year
+	ORDER BY month_year;
 
 CREATE OR REPLACE VIEW gold.report_churn_risk_indicators AS
 	WITH ticket_counts AS (
