@@ -1,3 +1,14 @@
+/*
+===============================================================================
+DDL Script: Create Bronze Tables
+===============================================================================	
+Script Purpose:
+	This scripts creates tables on the bronze schema, dropping existing tables
+	if they already exist.
+	Run this script to re-define the DDL structure of 'bronze' Tables
+*/
+
+
 DROP TABLE IF EXISTS bronze.support_tickets, bronze.billing, bronze.usage, bronze.customers CASCADE;
 
 CREATE TABLE bronze.customers (

@@ -1,3 +1,12 @@
+/*
+===============================================================================
+Quality Checks for Silver Layer
+===============================================================================
+Script Purpose:
+    This script performs various quality checks on the silver layer tables to ensure data integrity and consistency.
+    It checks for null values, duplicates, and data validity across all silver tables.
+===============================================================================
+*/
 SELECT customer_id,
 COUNT(*) AS countnb
 FROM silver.customers

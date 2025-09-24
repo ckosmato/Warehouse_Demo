@@ -1,3 +1,23 @@
+/*
+===============================================================================
+Stored Procedure: Load Silver Layer (Bronze -> Silver)
+===============================================================================	
+Script Purpose:
+	This stored procedure perform the ETL (Extract, Transform, Load) process to
+  populate the 'silver' schema tables from the 'bronze' schema.
+It performs the following actions:
+	- Truncates the silver tables before.
+	- Inserts transformed and cleansed data from Bronze into Silver tables.
+
+Parameters:
+	None.
+	This procedure does not accept any parameters or return any values.
+
+	Usage Example:
+		EXEC silver.load_bronze;
+===============================================================================
+*/
+
 CREATE OR REPLACE PROCEDURE silver.load_silver()
 LANGUAGE plpgsql
 AS $$

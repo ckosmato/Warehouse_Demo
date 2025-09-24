@@ -1,3 +1,19 @@
+/*
+================================================================================
+DDL Script: Create Gold Views
+================================================================================
+Script Purpose:
+  This script creates views and tables for the Gold layer in the data warehouse.
+  The Gold layer represents the final dimension and fact tables (Star Schema)
+
+  Each view and table performs transformation and combines data from the Silver layer
+  to produce a clean, enriched, and business-ready dataset.
+
+Usage:
+  - These views can be quaried directy for analytics and reporting.
+================================================================================
+*/
+
 CREATE TABLE gold.dim_customers AS
 SELECT
 	ROW_NUMBER() OVER (ORDER BY customer_id) AS customer_key,
@@ -12,9 +28,7 @@ FROM silver.customers as c;
 CREATE TABLE gold.dim_date AS
 SELECT
     ROW_NUMBER() OVER (ORDER BY full_date) AS date_key,
-    full_date,
-	EXTRACT(MONTH FROM full_date)::INT AS month_number,
-    EXTRACT(YEAR FROM full_date)::INT AS year
+    full_date
 FROM (
     SELECT signup_date AS full_date FROM silver.customers
     UNION

@@ -1,3 +1,12 @@
+/*
+===============================================================================
+Quality Checks for Bronze Layer
+===============================================================================
+Script Purpose:
+    This script performs various quality checks on the bronze layer tables to ensure data integrity and consistency.
+    It checks for null values, duplicates, and data validity across all bronze tables.
+===============================================================================
+*/
 SELECT * FROM bronze.customers
 WHERE customer_id  IS NULL OR name IS NULL OR region IS NULL OR plan_type IS NULL OR age IS NULL OR signup_date IS NULL;
 

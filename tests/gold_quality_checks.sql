@@ -1,3 +1,13 @@
+/*
+===============================================================================
+Quality Checks for Gold Layer
+===============================================================================
+Script Purpose:
+    This script performs various quality checks on the gold layer tables to ensure data integrity and consistency.
+    It checks data validity across all gold tables.
+===============================================================================
+*/
+
 SELECT * FROM gold.customer_summary;
 
 SELECT * FROM gold.monthly_kpis;

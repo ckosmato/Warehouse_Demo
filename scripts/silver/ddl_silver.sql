@@ -1,3 +1,13 @@
+/*
+===============================================================================
+DDL Script: Create silver Tables
+===============================================================================	
+Script Purpose:
+	This scripts creates tables on the silver schema, dropping existing tables
+	if they already exist.
+	Run this script to re-define the DDL structure of 'silver' Tables
+*/
+
 DROP TABLE IF EXISTS silver.customers,silver.usage,silver.billing,silver.support_tickets CASCADE;
 
 CREATE TABLE silver.customers (

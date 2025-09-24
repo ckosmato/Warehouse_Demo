@@ -1,4 +1,15 @@
-CREATE OR REPLACE VIEW gold.customers_summary AS
+/*
+===============================================================================
+Reporting Views
+===============================================================================	
+Script Purpose:
+	This script creates views for reporting purposes in the Gold layer of the data warehouse.
+	It combines and transforms data from the Silver layer to provide insights and analytics.
+
+*/
+
+
+CREATE OR REPLACE VIEW gold.report_customers_summary AS
 	WITH ticket_counts AS (
 	    SELECT
 	        s.customer_key,
@@ -41,7 +52,7 @@ LEFT JOIN bill_counts bc ON c.customer_key = bc.customer_key
 LEFT JOIN ticket_counts tc ON c.customer_key = tc.customer_key
 ORDER BY c.customer_key;
 
-CREATE OR REPLACE VIEW gold.monthly_kpis AS
+CREATE OR REPLACE VIEW gold.report_monthly_kpis AS
 	SELECT
 	    d.month,
 		d.year,
@@ -56,7 +67,7 @@ CREATE OR REPLACE VIEW gold.monthly_kpis AS
 	GROUP BY year, month , d.month
 	ORDER BY year,d.month;
 
-CREATE OR REPLACE VIEW gold.churn_risk_indicators AS
+CREATE OR REPLACE VIEW gold.report_churn_risk_indicators AS
 	WITH ticket_counts AS (
 	    SELECT
 	        s.customer_key,
@@ -84,7 +95,7 @@ LEFT JOIN ticket_counts t ON c.customer_key = t.customer_key
 LEFT JOIN bill_counts bc ON c.customer_key = bc.customer_key
 WHERE recent_tickets > 2 OR unpaid_bills > 1;
 
-CREATE OR REPLACE VIEW gold.region_usage_summary AS
+CREATE OR REPLACE VIEW gold.report_region_usage_summary AS
 WITH customer_usage AS (
 	SELECT
 		customer_key,
